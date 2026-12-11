@@ -73,6 +73,6 @@ public class CalculatorGUI extends JFrame implements ActionListener {
     }
 
     public static void main(String[] args) {
-        new CalculatorGUI();
+        SwingUtilities.invokeLater(CalculatorGUI::new);
     }
 }

@@ -1,72 +1,52 @@
 import java.io.*;
 import java.util.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class FileHandlingVowelCounter {
 
-    // Method 1: Count vowels using Character Stream
+    private static final String VOWELS = "aeiou";
+
+    private static void count(int value, int[] counts) {
+        if (value >= 'A' && value <= 'Z') value += 'a' - 'A';
+        int index = VOWELS.indexOf(value);
+        if (index >= 0) counts[index]++;
+    }
+
     public static void countVowelsCharacterStream(String filename) {
-        int[] vowels = new int[5]; // a, e, i, o, u
-        int total = 0;
-
-        try (FileReader fr = new FileReader(filename)) {
-            int ch;
-            while ((ch = fr.read()) != -1) {
-                char c = Character.toLowerCase((char) ch);
-                switch (c) {
-                    case 'a': vowels[0]++; total++; break;
-                    case 'e': vowels[1]++; total++; break;
-                    case 'i': vowels[2]++; total++; break;
-                    case 'o': vowels[3]++; total++; break;
-                    case 'u': vowels[4]++; total++; break;
-                }
-            }
-
-            displayVowelResult(vowels, total, "Character Stream");
-
+        int[] counts = new int[VOWELS.length()];
+        try (Reader input = Files.newBufferedReader(Path.of(filename), StandardCharsets.UTF_8)) {
+            int value;
+            while ((value = input.read()) != -1) count(value, counts);
+            displayVowelResult(counts, Arrays.stream(counts).sum(), "Character Stream");
         } catch (IOException e) {
             System.out.println("Error reading file: " + e.getMessage());
         }
     }
 
-    // Method 2: Count vowels using Byte Stream
     public static void countVowelsByteStream(String filename) {
-        int[] vowels = new int[5];
-        int total = 0;
-
-        try (FileInputStream fis = new FileInputStream(filename)) {
-            int b;
-            while ((b = fis.read()) != -1) {
-                char c = Character.toLowerCase((char) b);
-                switch (c) {
-                    case 'a': vowels[0]++; total++; break;
-                    case 'e': vowels[1]++; total++; break;
-                    case 'i': vowels[2]++; total++; break;
-                    case 'o': vowels[3]++; total++; break;
-                    case 'u': vowels[4]++; total++; break;
-                }
-            }
-
-            displayVowelResult(vowels, total, "Byte Stream");
-
+        int[] counts = new int[VOWELS.length()];
+        try (InputStream input = new BufferedInputStream(Files.newInputStream(Path.of(filename)))) {
+            int value;
+            while ((value = input.read()) != -1) count(value, counts);
+            displayVowelResult(counts, Arrays.stream(counts).sum(), "Byte Stream");
         } catch (IOException e) {
             System.out.println("Error reading file: " + e.getMessage());
         }
     }
 
-    // Method to display vowel count results
-    public static void displayVowelResult(int[] vowels, int total, String method) {
+    public static void displayVowelResult(int[] counts, int total, String method) {
         System.out.println("\n--- Vowel Count (" + method + ") ---");
         System.out.println("Total vowels: " + total);
-        char[] chars = {'a', 'e', 'i', 'o', 'u'};
-        for (int i = 0; i < 5; i++) {
-            System.out.println(chars[i] + ": " + vowels[i]);
+        int maximum = Arrays.stream(counts).max().orElse(0);
+        StringJoiner mostFrequent = new StringJoiner(", ");
+        for (int i = 0; i < counts.length; i++) {
+            char vowel = VOWELS.charAt(i);
+            System.out.println(vowel + ": " + counts[i]);
+            if (maximum > 0 && counts[i] == maximum) mostFrequent.add(String.valueOf(vowel));
         }
-
-        int maxIndex = 0;
-        for (int i = 1; i < 5; i++) {
-            if (vowels[i] > vowels[maxIndex]) maxIndex = i;
-        }
-        System.out.println("Most frequent vowel: " + chars[maxIndex]);
+        System.out.println("Most frequent vowel: " + (total == 0 ? "none" : mostFrequent));
     }
 
     // File Operations
@@ -116,6 +96,11 @@ public class FileHandlingVowelCounter {
         File dir = new File(dirName);
         if (dir.exists() && dir.isDirectory()) {
             String[] files = dir.list();
+            if (files == null) {
+                System.out.println("Unable to list directory.");
+                return;
+            }
+            Arrays.sort(files);
             System.out.println("\nFiles in " + dirName + ":");
             for (String file : files)
                 System.out.println(file);
@@ -126,8 +111,24 @@ public class FileHandlingVowelCounter {
 
     // Main Method - Menu-driven program
     public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int choice;
+        if (args.length > 1) {
+            System.err.println("Usage: java FileHandlingVowelCounter [file]");
+            return;
+        }
+        if (args.length == 1) {
+            countVowelsCharacterStream(args[0]);
+            countVowelsByteStream(args[0]);
+            return;
+        }
+        try (Scanner sc = new Scanner(System.in)) {
+            runMenu(sc);
+        } catch (NoSuchElementException endOfInput) {
+            System.out.println("Input ended. Closing file menu.");
+        }
+    }
+
+    private static void runMenu(Scanner sc) {
+        int choice = 0;
 
         do {
             System.out.println("\n FILE HANDLING MENU ");
@@ -141,8 +142,13 @@ public class FileHandlingVowelCounter {
             System.out.println("8. Count vowels (Byte Stream)");
             System.out.println("9. Exit");
             System.out.print("Enter your choice: ");
-            choice = sc.nextInt();
-            sc.nextLine(); // consume newline
+            if (!sc.hasNextLine()) return;
+            try {
+                choice = Integer.parseInt(sc.nextLine().strip());
+            } catch (NumberFormatException error) {
+                System.out.println("Enter a menu number from 1 to 9.");
+                continue;
+            }
 
             switch (choice) {
                 case 1:
@@ -185,7 +191,5 @@ public class FileHandlingVowelCounter {
             }
 
         } while (choice != 9);
-
-        sc.close();
     }
 }

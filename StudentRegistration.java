@@ -4,7 +4,7 @@ import java.awt.event.*;
 
 public class StudentRegistration {
     public static void main(String[] args) {
-        new RegisterFrame();
+        SwingUtilities.invokeLater(RegisterFrame::new);
     }
 }
 

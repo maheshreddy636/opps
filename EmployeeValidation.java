@@ -47,21 +47,21 @@ public class EmployeeValidation {
             sc.nextLine();
 
             System.out.print("Enter Employee Name: ");
-            String name = sc.nextLine();
+            String name = sc.nextLine().strip();
 
             System.out.print("Enter Employee Age: ");
             int age = sc.nextInt();
 
-            if (empid < 1000) {
+            if (empid < 1000 || empid > 9999) {
                 throw new InvalidEmpidException("Invalid Employee ID! Must be a 4-digit number.");
             }
 
-            if (name.matches("\\d+")) {
-                throw new InvalidNameException("Invalid Name! Name cannot be a number.");
+            if (name.codePoints().noneMatch(Character::isLetter)) {
+                throw new InvalidNameException("Invalid Name! Name must contain a letter.");
             }
 
-            if (age > 50) {
-                throw new InvalidAgeException("Invalid Age! Age must not exceed 50.");
+            if (age < 1 || age > 50) {
+                throw new InvalidAgeException("Invalid Age! Age must be between 1 and 50.");
             }
 
             Employee e = new Employee(empid, name, age);
@@ -72,6 +72,8 @@ public class EmployeeValidation {
             System.out.println("Error: " + e.getMessage());
         } catch (InputMismatchException e) {
             System.out.println("Error: Please enter valid input types!");
+        } catch (NoSuchElementException e) {
+            System.out.println("Error: Employee input is incomplete.");
         } finally {
             sc.close();
         }
